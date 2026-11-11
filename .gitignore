@@ -73,3 +73,4 @@ logs/
 .claude/settings.local.json
 
 .graphify/
+.agents/
