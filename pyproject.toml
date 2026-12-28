@@ -34,10 +34,12 @@ dev = [
 ]
 
 [tool.hatch.build.targets.wheel]
-packages = ["backend/scout"]
+only-include = ["backend/scout", "frontend/dist"]
+artifacts = ["frontend/dist/index.html", "frontend/dist/assets/**"]
 
 [tool.hatch.build.targets.wheel.sources]
 "backend" = ""
+"frontend/dist" = "scout/dist"
 
 [tool.ruff]
 line-length = 100

@@ -243,8 +243,26 @@ async def test_run_captures_source_errors(http_client):
 
     run = result.source_runs[0]
     assert run.status == "error"
-    assert run.error_message is not None
+    assert run.error_message == "Source lookup failed."
     assert result.nodes == []
+
+
+@pytest.mark.asyncio
+async def test_source_error_omits_request_url(http_client: httpx.AsyncClient) -> None:
+    source = _make_source("bad_src", {Mode.THREAT}, {InputType.DOMAIN}, _simple_result("bad_src"))
+    request = httpx.Request("GET", "https://example.com/private?key=secret")
+    with pytest.raises(httpx.HTTPStatusError) as error:
+        httpx.Response(429, request=request).raise_for_status()
+
+    with (
+        patch("scout.orchestrator.get_sources", return_value=[source]),
+        patch.object(source, "fetch", side_effect=error.value),
+    ):
+        result = await Orchestrator().run(
+            Mode.THREAT, "example.com", InputType.DOMAIN, http=http_client
+        )
+
+    assert result.source_runs[0].error_message == "Source returned HTTP 429."
 
 
 @pytest.mark.asyncio

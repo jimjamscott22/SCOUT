@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from scout.cache import ResponseCache
 from scout.db import get_session_factory, init_db
-from scout.main import app
+from scout.main import _mount_frontend, app
 from scout.models.domain import Node, NodeType
 from scout.orchestrator import OrchestratorResult, SourceRunResult
 
@@ -62,6 +64,23 @@ def client(db_engine, session_factory, test_cache):
 # ---------------------------------------------------------------------------
 # Health
 # ---------------------------------------------------------------------------
+
+
+def test_optional_frontend(tmp_path: Path) -> None:
+    application = FastAPI()
+    _mount_frontend(application, tmp_path)
+    with TestClient(application) as client:
+        assert client.get("/").status_code == 404
+
+    (tmp_path / "index.html").write_text("<title>SCOUT</title>")
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets/app.js").write_text("// bundle")
+    _mount_frontend(application, tmp_path)
+    with TestClient(application) as client:
+        assert client.get("/").text == "<title>SCOUT</title>"
+        assert client.get("/assets/app.js").text == "// bundle"
+        assert client.get("/assets/missing.js").status_code == 404
+        assert client.get("/api/missing").status_code == 404
 
 
 def test_health(client):

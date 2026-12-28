@@ -26,9 +26,15 @@ Both modes share a pluggable async source registry, a normalized graph model, an
 
 Requires [uv](https://docs.astral.sh/uv/) and Node.js 18+.
 
+From the repository root, build the UI before installing so it is included in the CLI package:
+
 ```bash
+npm --prefix frontend ci
+npm --prefix frontend run build
 uv tool install .
 ```
+
+For development, `uv run scout serve` uses `frontend/dist` directly. Restart after the first build. Without a build, the API still runs and you can use Vite separately.
 
 ---
 

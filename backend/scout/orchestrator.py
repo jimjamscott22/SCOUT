@@ -49,6 +49,17 @@ _DEFAULT_TTL: dict[str, float] = {
 _FALLBACK_TTL: float = 3_600
 
 
+def _source_error(exc: Exception) -> str:
+    # Messages are persisted and returned to clients. Exceptions can contain full URLs.
+    if isinstance(exc, httpx.HTTPStatusError):
+        return f"Source returned HTTP {exc.response.status_code}."
+    if isinstance(exc, (httpx.TimeoutException, TimeoutError)):
+        return "Source request timed out."
+    if isinstance(exc, httpx.RequestError):
+        return "Could not reach source."
+    return "Source lookup failed."
+
+
 @dataclasses.dataclass
 class SourceRunResult:
     """Outcome of running one source against one target."""
@@ -192,7 +203,7 @@ class Orchestrator:
                 source_name=source.name,
                 status="error",
                 cache_hit=False,
-                error_message=str(exc),
+                error_message=_source_error(exc),
                 nodes=[],
                 edges=[],
             )
